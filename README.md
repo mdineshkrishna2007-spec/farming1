@@ -13,6 +13,16 @@ python app.py
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). The `/health` endpoint returns a simple application status.
 
+## Deploy to EC2
+
+The `Deploy to EC2` GitHub Actions workflow deploys to the configured EC2 instance after the `CI` workflow succeeds for a push to `main`. Configure these repository settings under **Settings → Secrets and variables → Actions**:
+
+- Secret `EC2_HOST`: the instance's public IP or DNS name.
+- Secret `EC2_SSH_KEY`: the full SSH private key for the `ec2-user` account.
+- Variable `EC2_KNOWN_HOSTS`: the verified OpenSSH `known_hosts` entry for `EC2_HOST`.
+
+The workflow uses the pinned host key rather than accepting an unverified SSH host key. Keep the private key in GitHub Secrets only; never commit it to the repository.
+
 ## Demo data and estimates
 
 The mandi prices, trends, distances, and cost assumptions in `templates/index.html` are illustrative sample values. They are **not live Agmarknet prices**. The app does not fetch government data, send SMS/WhatsApp alerts, or provide a live forecast. Confirm market prices and actual transport costs locally before making a sale.

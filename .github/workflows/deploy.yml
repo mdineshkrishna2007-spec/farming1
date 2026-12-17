@@ -1,0 +1,50 @@
+name: Deploy to EC2
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out validated commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Configure SSH
+        shell: bash
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ vars.EC2_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${EC2_HOST:?Add the EC2_HOST repository secret}"
+          : "${EC2_SSH_KEY:?Add the EC2_SSH_KEY repository secret}"
+          : "${EC2_KNOWN_HOSTS:?Add the verified EC2_KNOWN_HOSTS repository variable}"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Package application
+        run: tar --exclude=.git -czf /tmp/farming1.tar.gz .
+
+      - name: Deploy and restart app
+        shell: bash
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          set -euo pipefail
+          scp -i ~/.ssh/deploy_key /tmp/farming1.tar.gz "ec2-user@${EC2_HOST}:/tmp/farming1-${GITHUB_SHA}.tar.gz"
+          ssh -i ~/.ssh/deploy_key "ec2-user@${EC2_HOST}" \
+            "set -e; sudo mkdir -p /opt/farming1; sudo tar -xzf /tmp/farming1-${GITHUB_SHA}.tar.gz --strip-components=1 -C /opt/farming1; sudo chown -R ec2-user:ec2-user /opt/farming1; python3 -m venv /opt/farming1/.venv; /opt/farming1/.venv/bin/pip install --no-cache-dir -r /opt/farming1/requirements.txt; sudo systemctl restart farming1; rm -f /tmp/farming1-${GITHUB_SHA}.tar.gz; curl -fsS http://127.0.0.1/health"
