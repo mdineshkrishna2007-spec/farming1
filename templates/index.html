@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f1">
+  <meta name="description" content="A practical mandi selling advisor for small farmers. Compare sample mandi prices, travel costs and waiting losses.">
+  <title>Mandi Mitra — Sell smarter</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2b22;
+      --muted: #778177;
+      --green: #245c3e;
+      --green-dark: #19452f;
+      --green-soft: #e7f0e8;
+      --lime: #d7ed9f;
+      --paper: #fff;
+      --canvas: #f6f7f1;
+      --line: #e9ece5;
+      --orange: #e79849;
+      --shadow: 0 12px 35px rgb(34 54 37 / 5%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: 27px 18px 20px; background: #fff; border-right: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 39px; height: 39px; border-radius: 13px;
+      color: #fff; background: var(--green);
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-name { font-size: 16px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .nav-label { margin: 39px 12px 11px; color: #a1a99f; font-size: 10px; font-weight: 750; letter-spacing: 1.1px; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav a { display: flex; align-items: center; gap: 12px; min-height: 43px; padding: 0 12px; color: #718075; border-radius: 10px; font-size: 13px; font-weight: 560; }
+    .nav a:hover, .nav a.active { color: var(--green); background: #edf4ed; }
+    .nav svg { width: 17px; height: 17px; flex: 0 0 auto; }
+    .sidebar-spacer { flex: 1; }
+    .sidebar-help { padding: 16px; border: 1px solid #e5eddf; border-radius: 14px; background: #f7faf4; }
+    .help-icon { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 12px; color: var(--green); background: #e5f0df; border-radius: 10px; }
+    .help-icon svg { width: 16px; height: 16px; }
+    .sidebar-help strong { font-size: 12px; }
+    .sidebar-help p { margin: 6px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .sidebar-help a { color: var(--green); font-size: 11px; font-weight: 700; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 19px 6px 0; }
+    .avatar { display: grid; place-items: center; width: 34px; height: 34px; color: #fff; background: #b99068; border-radius: 50%; font-size: 12px; font-weight: 700; }
+    .profile strong { display: block; font-size: 11px; }
+    .profile span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+
+    main { min-width: 0; padding: 0 43px 54px; }
+    .topbar { height: 79px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8ebe4; }
+    .breadcrumb { color: #8a938a; font-size: 12px; }
+    .breadcrumb strong { color: var(--ink); font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 11px; }
+    .date-label { color: #717a71; font-size: 11px; }
+    .language-select { padding: 8px 29px 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-size: 11px; }
+    .page { max-width: 1260px; margin: 0 auto; }
+    .intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 30px 0 22px; }
+    .eyebrow { display: flex; align-items: center; gap: 7px; color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: 1px; text-transform: uppercase; }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: #72a14c; }
+    h1 { margin: 10px 0 7px; font-size: clamp(24px, 3vw, 32px); line-height: 1.18; letter-spacing: -1.2px; }
+    .intro p { margin: 0; color: var(--muted); font-size: 13px; }
+    .sample-tag { align-self: flex-start; margin-top: 8px; padding: 8px 11px; border: 1px solid #f0dfc2; border-radius: 8px; color: #94632c; background: #fff9ee; font-size: 10px; font-weight: 650; white-space: nowrap; }
+
+    .layout { display: grid; grid-template-columns: minmax(245px, .75fr) minmax(0, 1.8fr); gap: 19px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 15px; background: var(--paper); box-shadow: var(--shadow); }
+    .form-card { padding: 21px; }
+    .card-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-title h2 { margin: 0; font-size: 15px; letter-spacing: -.3px; }
+    .card-title p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .form-fields { display: grid; gap: 15px; margin-top: 22px; }
+    .field label { display: block; margin-bottom: 7px; color: #59645a; font-size: 11px; font-weight: 650; }
+    .field input, .field select {
+      width: 100%; height: 42px; padding: 0 12px; border: 1px solid #e5e9e2; border-radius: 9px;
+      outline: none; color: var(--ink); background: #fff; font-size: 12px;
+    }
+    .field input:focus, .field select:focus, .chat-input:focus { border-color: #82a888; box-shadow: 0 0 0 3px rgb(75 123 82 / 10%); }
+    .input-suffix { position: relative; }
+    .input-suffix input { padding-right: 54px; }
+    .input-suffix span { position: absolute; top: 14px; right: 12px; color: #8c958c; font-size: 10px; }
+    .voice-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 39px; margin-top: 18px; border: 1px solid #dfe9dc; border-radius: 9px; color: var(--green); background: #f6faf3; font-size: 11px; font-weight: 650; }
+    .voice-button:hover { background: #edf5e9; }
+    .voice-button svg { width: 15px; height: 15px; }
+    .primary-button { width: 100%; min-height: 43px; margin-top: 10px; border: 0; border-radius: 9px; color: #fff; background: var(--green); font-size: 12px; font-weight: 700; transition: background .2s, transform .2s; }
+    .primary-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .assumption { margin: 14px 0 0; color: #899189; font-size: 10px; line-height: 1.6; }
+
+    .results { display: grid; gap: 16px; min-width: 0; }
+    .recommendation {
+      display: flex; align-items: flex-start; gap: 13px; padding: 17px 19px;
+      border: 1px solid #dcebd8; border-radius: 13px; background: linear-gradient(110deg, #f1f8ed, #f8faf2);
+    }
+    .recommendation-icon { display: grid; place-items: center; width: 35px; height: 35px; flex: 0 0 auto; border-radius: 11px; color: var(--green); background: #e3f0dc; }
+    .recommendation-icon svg { width: 18px; height: 18px; }
+    .recommendation h2 { margin: 1px 0 5px; font-size: 13px; letter-spacing: -.2px; }
+    .recommendation p { margin: 0; color: #657365; font-size: 11px; line-height: 1.55; }
+    .recommendation strong { color: var(--green-dark); }
+    .market-card { padding: 19px 20px 15px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .section-heading h2 { margin: 0; font-size: 14px; letter-spacing: -.2px; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .rank-note { color: #899189; font-size: 10px; }
+    .market-list { display: grid; gap: 9px; margin-top: 17px; }
+    .market-row { display: grid; grid-template-columns: minmax(130px, 1fr) auto auto; align-items: center; gap: 16px; padding: 13px 14px; border: 1px solid #edf0ea; border-radius: 11px; }
+    .market-row.best { border-color: #d6e8d0; background: #f8fbf6; }
+    .market-name-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rank { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 auto; border-radius: 8px; color: #788176; background: #f0f2ed; font-size: 10px; font-weight: 750; }
+    .best .rank { color: #fff; background: var(--green); }
+    .market-name { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .market-meta { margin-top: 4px; color: #899189; font-size: 10px; }
+    .price-block { text-align: right; white-space: nowrap; }
+    .price-block strong { display: block; font-size: 13px; }
+    .price-block span { display: block; margin-top: 3px; color: #899189; font-size: 9px; }
+    .net-block { min-width: 108px; text-align: right; }
+    .net-block strong { display: block; color: var(--green); font-size: 13px; }
+    .net-block span { display: block; margin-top: 3px; color: #899189; font-size: 9px; }
+    .market-footnote { margin: 12px 2px 0; color: #919990; font-size: 9px; line-height: 1.5; }
+
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(230px, .8fr); gap: 16px; }
+    .chart-card, .chat-card { padding: 18px 19px; }
+    .chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .chart-heading h2, .chat-heading h2 { margin: 0; font-size: 13px; }
+    .chart-heading p, .chat-heading p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .chart-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 8px; background: #f3f5f0; }
+    .chart-tabs button { padding: 5px 8px; border: 0; border-radius: 6px; color: #7d877d; background: transparent; font-size: 9px; }
+    .chart-tabs button.selected { color: var(--green); background: white; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+    .chart { width: 100%; height: 147px; margin-top: 8px; overflow: visible; }
+    .chart text { fill: #98a097; font-family: inherit; font-size: 9px; }
+    .chart-grid { stroke: #edf0e9; stroke-width: 1; }
+    .chart-line { fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; color: #778177; font-size: 9px; }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .legend i { width: 7px; height: 7px; border-radius: 50%; }
+    .chat-card { display: flex; flex-direction: column; min-height: 250px; }
+    .chat-heading { margin-bottom: 13px; }
+    .chat-bubble { max-width: 95%; padding: 10px 11px; border-radius: 4px 11px 11px 11px; color: #526153; background: #f2f6ef; font-size: 10px; line-height: 1.55; }
+    .chat-bubble strong { color: var(--green-dark); }
+    .chat-spacer { flex: 1; min-height: 12px; }
+    .chat-form { display: flex; gap: 7px; }
+    .chat-input { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid #e7ebe4; border-radius: 8px; outline: none; font-size: 10px; }
+    .send-button { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border: 0; border-radius: 8px; color: white; background: var(--green); }
+    .send-button svg { width: 15px; height: 15px; }
+    .chat-disclaimer { margin: 8px 0 0; color: #a0a79e; font-size: 9px; }
+    .source-line { display: flex; align-items: center; gap: 6px; margin: 0; color: #929a91; font-size: 9px; }
+    .source-line svg { width: 13px; height: 13px; }
+
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; max-width: min(390px, calc(100vw - 32px)); padding: 12px 15px; border-radius: 10px; color: white; background: #283c2e; box-shadow: 0 8px 28px rgb(0 0 0 / 18%); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 1000px) {
+      .app { grid-template-columns: 205px minmax(0, 1fr); }
+      main { padding-right: 25px; padding-left: 25px; }
+      .layout { grid-template-columns: minmax(220px, .8fr) minmax(0, 1.5fr); }
+      .market-row { gap: 10px; padding-right: 10px; padding-left: 10px; }
+    }
+    @media (max-width: 760px) {
+      .app { display: block; }
+      .sidebar { position: static; width: 100%; height: auto; padding: 12px 17px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0; }
+      .nav-label, .sidebar-help, .profile, .sidebar-spacer { display: none; }
+      .nav { grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
+      .nav a { justify-content: center; min-height: 36px; gap: 6px; padding: 0 5px; font-size: 10px; }
+      .nav a:nth-child(n+4) { display: none; }
+      .nav svg { width: 15px; height: 15px; }
+      main { padding: 0 17px 32px; }
+      .topbar { height: 58px; }
+      .date-label { display: none; }
+      .intro { padding-top: 24px; }
+      .layout { grid-template-columns: 1fr; }
+      .form-fields { grid-template-columns: 1fr 1fr; }
+      .lower-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      main { padding-right: 13px; padding-left: 13px; }
+      .intro { align-items: flex-start; flex-direction: column; gap: 10px; padding-bottom: 17px; }
+      .sample-tag { margin: 0; }
+      .form-fields { gap: 12px; }
+      .market-card { padding: 16px 12px 13px; }
+      .market-row { grid-template-columns: minmax(100px, 1fr) auto; gap: 8px; }
+      .price-block { display: none; }
+      .net-block { min-width: 100px; }
+      .rank-note { display: none; }
+      .recommendation { padding: 14px; }
+      .chart-card, .chat-card { padding: 16px 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#overview" aria-label="Mandi Mitra home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 20V10m0 4c-4.1 0-6.2-2.2-6.2-6.1 4.1 0 6.2 2.1 6.2 6.1Zm0-2.3c0-4 2.1-6.1 6.2-6.1 0 4-2.1 6.1-6.2 6.1Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span><span class="brand-name">Mandi Mitra</span><span class="brand-caption">Your selling companion</span></span>
+      </a>
+      <div class="nav-label" data-i18n="workspace">Workspace</div>
+      <nav class="nav">
+        <a class="active" href="#overview"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg><span data-i18n="overview">Overview</span></a>
+        <a href="#markets"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.5 20.5h19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-i18n="marketPrices">Market prices</span></a>
+        <a href="#trends"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3.5 16 5-5 4 3 7-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 6h5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="priceTrends">Price trends</span></a>
+        <a href="#advisor"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5a7 7 0 0 0-4.2 12.6V19h8.4v-2.9A7 7 0 0 0 12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 22h5M9.5 8.5a3 3 0 0 1 3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span data-i18n="askAdvisor">Ask advisor</span></a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-help">
+        <div class="help-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16v-4m0-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <strong data-i18n="needHelp">Need a hand?</strong>
+        <p data-i18n="helpCopy">Your local agriculture officer can help you plan your next sale.</p>
+        <a href="#advisor" data-i18n="askQuestion">Ask a question →</a>
+      </div>
+      <div class="profile"><div class="avatar" aria-hidden="true">RK</div><div><strong>Ramesh K.</strong><span data-i18n="farmerProfile">Farmer profile</span></div></div>
+    </aside>
+
+    <main id="overview">
+      <div class="topbar">
+        <div class="breadcrumb"><span data-i18n="workspace">Workspace</span> &nbsp;/&nbsp; <strong data-i18n="overview">Overview</strong></div>
+        <div class="top-actions">
+          <span class="date-label" id="today-date"></span>
+          <label class="sr-only" for="language" data-i18n="language">Language</label>
+          <select class="language-select" id="language" aria-label="Language">
+            <option value="en">English</option>
+            <option value="mr">मराठी</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="page">
+        <header class="intro">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="farmersDesk">Farmer's desk</span></div>
+            <h1 data-i18n="pageTitle">Make your next sale count.</h1>
+            <p data-i18n="pageSubtitle">Compare nearby mandis and see what you could earn after costs.</p>
+          </div>
+          <div class="sample-tag" data-i18n="sampleData">● &nbsp; Demo · sample market data</div>
+        </header>
+
+        <div class="layout">
+          <section class="card form-card" aria-labelledby="details-title">
+            <div class="card-title">
+              <div><h2 id="details-title" data-i18n="saleDetails">Your sale details</h2><p data-i18n="saleDetailsCopy">A few details help us find your best option.</p></div>
+            </div>
+            <form id="sale-form">
+              <div class="form-fields">
+                <div class="field"><label for="crop" data-i18n="crop">Crop</label><select id="crop"><option value="onion" data-i18n="cropOnion">Onion</option><option value="tomato" data-i18n="cropTomato">Tomato</option></select></div>
+                <div class="field"><label for="quantity" data-i18n="quantity">Quantity</label><div class="input-suffix"><input id="quantity" type="number" min="1" max="10000" value="10" inputmode="numeric" required><span data-i18n="quintals">quintals</span></div></div>
+                <div class="field"><label for="district" data-i18n="district">Your district</label><select id="district"><option value="Nashik">Nashik</option><option value="Pune">Pune</option><option value="Ahmednagar">Ahmednagar</option><option value="Solapur">Solapur</option><option value="Nagpur">Nagpur</option></select></div>
+                <div class="field"><label for="wait" data-i18n="waitDays">Days you can wait</label><select id="wait"><option value="0" data-wait-option="0">Sell today</option><option value="1" data-wait-option="1">1 day</option><option value="2" data-wait-option="2">2 days</option><option value="3" data-wait-option="3" selected>3 days</option><option value="4" data-wait-option="4">4 days</option><option value="5" data-wait-option="5">5 days</option><option value="6" data-wait-option="6">6 days</option><option value="7" data-wait-option="7">7 days</option></select></div>
+              </div>
+              <button class="voice-button" type="button" id="voice-button">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-i18n="speakDetails">Tell us by voice</span>
+              </button>
+              <button class="primary-button" type="submit" data-i18n="getRecommendation">Get my recommendation</button>
+            </form>
+            <p class="assumption" data-i18n="assumptions">Transport and spoilage are estimates. Check local rates before you travel.</p>
+          </section>
+
+          <div class="results">
+            <section class="recommendation" aria-live="polite">
+              <div class="recommendation-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" fill="currentColor"/></svg></div>
+              <div><h2 id="recommendation-title"></h2><p id="recommendation-copy"></p></div>
+            </section>
+
+            <section class="card market-card" id="markets" aria-labelledby="markets-title">
+              <div class="section-heading">
+                <div><h2 id="markets-title" data-i18n="marketRanking">Best nearby markets</h2><p id="market-subtitle"></p></div>
+                <span class="rank-note" data-i18n="rankedByNet">Ranked by estimated net earnings</span>
+              </div>
+              <div class="market-list" id="market-list" aria-live="polite"></div>
+              <p class="market-footnote" data-i18n="marketFootnote">Net estimate = expected sale price − estimated shared transport − expected spoilage. Your actual costs may differ.</p>
+            </section>
+
+            <div class="lower-grid">
+              <section class="card chart-card" id="trends" aria-labelledby="chart-title">
+                <div class="chart-heading">
+                  <div><h2 id="chart-title" data-i18n="priceMovement">Market price movement</h2><p id="chart-subtitle"></p></div>
+                  <div class="chart-tabs" role="group" aria-label="Chart range">
+                    <button class="selected" type="button" data-range="7">7 days</button>
+                    <button type="button" data-range="30">30 days</button>
+                  </div>
+                </div>
+                <svg class="chart" id="price-chart" viewBox="0 0 500 155" role="img"></svg>
+                <div class="legend" id="chart-legend"></div>
+              </section>
+
+              <section class="card chat-card" id="advisor" aria-labelledby="advisor-title">
+                <div class="chat-heading"><h2 id="advisor-title" data-i18n="advisorTitle">Ask your mandi advisor</h2><p data-i18n="advisorSubtitle">Simple answers, based on your numbers.</p></div>
+                <div class="chat-bubble" id="chat-welcome"></div>
+                <div id="chat-replies" aria-live="polite"></div>
+                <div class="chat-spacer"></div>
+                <form class="chat-form" id="chat-form">
+                  <label class="sr-only" for="chat-message" data-i18n="askPlaceholder">Ask about your sale...</label>
+                  <input class="chat-input" id="chat-message" type="text" autocomplete="off" data-i18n-placeholder="askPlaceholder" placeholder="Ask about your sale...">
+                  <button class="send-button" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 4 17 8-17 8 3-8-3-8Zm3 8h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </form>
+                <p class="chat-disclaimer" data-i18n="chatDisclaimer">Advisor uses the sample figures shown here.</p>
+              </section>
+            </div>
+            <p class="source-line"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="sourceNote">Demo values only — not live Agmarknet prices. Verify prices and transport costs locally before selling.</span></p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const markets = [
+        { name: "Lasalgaon", district: "Nashik", distance: { Nashik: 18, Pune: 215, Ahmednagar: 130, Solapur: 330, Nagpur: 700 }, price: { onion: 1840, tomato: 2450 }, trend: { onion: 8.2, tomato: 4.4 } },
+        { name: "Pimpalgaon Baswant", district: "Nashik", distance: { Nashik: 32, Pune: 230, Ahmednagar: 145, Solapur: 345, Nagpur: 715 }, price: { onion: 1790, tomato: 2520 }, trend: { onion: 5.3, tomato: 7.1 } },
+        { name: "Rahuri", district: "Ahmednagar", distance: { Nashik: 105, Pune: 165, Ahmednagar: 55, Solapur: 205, Nagpur: 590 }, price: { onion: 1720, tomato: 2310 }, trend: { onion: 2.8, tomato: 3.1 } },
+        { name: "Pune", district: "Pune", distance: { Nashik: 210, Pune: 25, Ahmednagar: 120, Solapur: 250, Nagpur: 710 }, price: { onion: 1960, tomato: 2630 }, trend: { onion: 6.1, tomato: 5.6 } },
+        { name: "Solapur", district: "Solapur", distance: { Nashik: 325, Pune: 250, Ahmednagar: 205, Solapur: 20, Nagpur: 580 }, price: { onion: 1880, tomato: 2490 }, trend: { onion: 3.4, tomato: 2.6 } }
+      ];
+
+      const dictionary = {
+        en: {
+          workspace: "Workspace", overview: "Overview", marketPrices: "Market prices", priceTrends: "Price trends", askAdvisor: "Ask advisor",
+          needHelp: "Need a hand?", helpCopy: "Your local agriculture officer can help you plan your next sale.", askQuestion: "Ask a question →",
+          farmerProfile: "Farmer profile", language: "Language", farmersDesk: "Farmer's desk", pageTitle: "Make your next sale count.",
+          pageSubtitle: "Compare nearby mandis and see what you could earn after costs.", sampleData: "●  Demo · sample market data",
+          saleDetails: "Your sale details", saleDetailsCopy: "A few details help us find your best option.", crop: "Crop", quantity: "Quantity",
+          quintals: "quintals", district: "Your district", waitDays: "Days you can wait", speakDetails: "Tell us by voice",
+          getRecommendation: "Get my recommendation", assumptions: "Transport and spoilage are estimates. Check local rates before you travel.",
+          marketRanking: "Best nearby markets", rankedByNet: "Ranked by estimated net earnings", marketFootnote: "Net estimate = expected sale price − estimated shared transport − expected spoilage. Your actual costs may differ.",
+          priceMovement: "Market price movement", advisorTitle: "Ask your mandi advisor", advisorSubtitle: "Simple answers, based on your numbers.",
+          askPlaceholder: "Ask about your sale...", chatDisclaimer: "Advisor uses the sample figures shown here.",
+          sourceNote: "Demo values only — not live Agmarknet prices. Verify prices and transport costs locally before selling.",
+          today: "Sell today", waitOne: "1 day", waitMany: "{n} days", daysAgo: "{n} days ago", cropOnion: "Onion", cropTomato: "Tomato", topMarket: "Your best option is",
+          waitAdvice: "Waiting {days} is estimated to change your net by {amount} at {market}, after spoilage.", sellNowAdvice: "Selling today at {market} gives the highest estimated net among these sample markets.",
+          transportCost: "Transport", spoilageCost: "spoilage",
+          pricePerQ: "market price / quintal", currentPrice: "Current price", netLabel: "est. net · {qty} qtl", distance: "{km} km away", atSource: "{district} district",
+          marketSub: "For {crop} · {qty} quintals · from {district}", up: "↑ {value}%", down: "↓ {value}%", chartSub: "{crop} sample modal price · ₹ per quintal",
+          days7: "7 days", days30: "30 days", chatWelcome: "Hi! I’ve compared your nearby markets. Ask me why one ranks higher or whether waiting could help.",
+          voiceUnavailable: "Voice input is not available in this browser. You can still type your details below.",
+          voiceListening: "Listening… say something like “10 quintals of onion, Nashik, wait 2 days.”",
+          voiceError: "I couldn't hear that clearly. Please try again or type your details.",
+          chatReply: "For {crop}, {market} ranks first with an estimated net of {net} for {qty} quintals. This subtracts estimated transport and spoilage from the projected price. These are sample figures, not a live quote.",
+          chatFallback: "I can help compare your top market, transport costs, and whether waiting is worthwhile. Try asking “which mandi is best?” The figures are sample estimates.",
+          emptyQuantity: "Please enter a quantity between 1 and 10,000 quintals.", chartRange: "Chart range",
+          buttonListening: "Listening…", noSpeech: "No speech detected. Please try again."
+        },
+        mr: {
+          workspace: "कार्यस्थळ", overview: "आढावा", marketPrices: "बाजारभाव", priceTrends: "भावाचा कल", askAdvisor: "सल्ला विचारा",
+          needHelp: "मदत हवी आहे?", helpCopy: "तुमचे स्थानिक कृषी अधिकारी पुढील विक्रीचे नियोजन करण्यात मदत करू शकतात.", askQuestion: "प्रश्न विचारा →",
+          farmerProfile: "शेतकरी प्रोफाइल", language: "भाषा", farmersDesk: "शेतकरी मार्गदर्शन", pageTitle: "पुढील विक्रीत अधिक कमवा.",
+          pageSubtitle: "जवळच्या मंड्यांची तुलना करा आणि खर्चानंतरचे उत्पन्न पहा.", sampleData: "●  डेमो · नमुना बाजारभाव",
+          saleDetails: "तुमच्या विक्रीची माहिती", saleDetailsCopy: "योग्य पर्याय शोधण्यासाठी काही माहिती द्या.", crop: "पीक", quantity: "प्रमाण",
+          quintals: "क्विंटल", district: "तुमचा जिल्हा", waitDays: "किती दिवस थांबू शकता", speakDetails: "बोलून माहिती द्या",
+          getRecommendation: "माझा सल्ला पहा", assumptions: "वाहतूक आणि खराब होण्याचा खर्च अंदाजे आहे. जाण्यापूर्वी स्थानिक दर तपासा.",
+          marketRanking: "जवळच्या सर्वोत्तम मंड्या", rankedByNet: "अंदाजे निव्वळ उत्पन्नानुसार", marketFootnote: "निव्वळ अंदाज = अपेक्षित विक्रीभाव − अंदाजे सामायिक वाहतूक − अपेक्षित नासाडी. प्रत्यक्ष खर्च बदलू शकतो.",
+          priceMovement: "बाजारभावातील बदल", advisorTitle: "मंडी सल्लागाराला विचारा", advisorSubtitle: "तुमच्या माहितीवर आधारित सोपी उत्तरे.",
+          askPlaceholder: "विक्रीबद्दल विचारा...", chatDisclaimer: "सल्ला येथे दाखवलेल्या नमुना आकड्यांवर आधारित आहे.",
+          sourceNote: "फक्त डेमो आकडे — Agmarknet चे थेट भाव नाहीत. विक्रीपूर्वी स्थानिक भाव आणि वाहतूक खर्च तपासा.",
+          today: "आज विका", waitOne: "१ दिवस", waitMany: "{n} दिवस", daysAgo: "{n} दिवसांपूर्वी", cropOnion: "कांदा", cropTomato: "टोमॅटो", topMarket: "तुमच्यासाठी सर्वोत्तम पर्याय",
+          waitAdvice: "{days} थांबल्यास नासाडी धरून {market} येथे निव्वळ उत्पन्नात अंदाजे {amount} बदल होईल.",
+          transportCost: "वाहतूक", spoilageCost: "नासाडी",
+          sellNowAdvice: "नमुना बाजारभावांनुसार आज {market} येथे विकल्यास सर्वाधिक निव्वळ उत्पन्न मिळेल.",
+          pricePerQ: "बाजारभाव / क्विंटल", currentPrice: "सध्याचा भाव", netLabel: "अंदाजे निव्वळ · {qty} क्विंटल",
+          distance: "{km} किमी अंतर", atSource: "{district} जिल्हा", marketSub: "{crop} · {qty} क्विंटल · {district} येथून",
+          up: "↑ {value}%", down: "↓ {value}%", chartSub: "{crop} नमुना बाजारभाव · ₹ प्रति क्विंटल",
+          days7: "७ दिवस", days30: "३० दिवस", chatWelcome: "नमस्कार! मी जवळच्या मंड्यांची तुलना केली आहे. एखाद्या मंडीला वरचे स्थान का मिळाले किंवा थांबल्याने फायदा होईल का, ते विचारा.",
+          voiceUnavailable: "या ब्राउझरमध्ये आवाजाद्वारे माहिती देणे उपलब्ध नाही. तुम्ही खाली माहिती टाइप करू शकता.",
+          voiceListening: "ऐकत आहे… “१० क्विंटल कांदा, नाशिक, २ दिवस थांबेन” असे बोला.",
+          voiceError: "आवाज स्पष्ट ऐकू आला नाही. पुन्हा प्रयत्न करा किंवा माहिती टाइप करा.",
+          chatReply: "{crop} साठी {market} प्रथम क्रमांकावर आहे. {qty} क्विंटलसाठी अंदाजे निव्वळ उत्पन्न {net}. यात अंदाजे वाहतूक आणि नासाडी वजा केली आहे. हे नमुना आकडे आहेत, थेट बाजारभाव नाहीत.",
+          chatFallback: "सर्वोत्तम मंडी, वाहतूक खर्च आणि थांबण्याचा फायदा यांची तुलना मी करू शकतो. “कोणती मंडी चांगली?” असे विचारा. हे नमुना अंदाज आहेत.",
+          emptyQuantity: "कृपया १ ते १०,००० क्विंटलमधील प्रमाण भरा.", chartRange: "आलेख कालावधी", buttonListening: "ऐकत आहे…", noSpeech: "आवाज ऐकू आला नाही. पुन्हा प्रयत्न करा."
+        },
+        hi: {
+          workspace: "कार्यस्थल", overview: "अवलोकन", marketPrices: "मंडी भाव", priceTrends: "भाव का रुझान", askAdvisor: "सलाह पूछें",
+          needHelp: "मदद चाहिए?", helpCopy: "आपके स्थानीय कृषि अधिकारी अगली बिक्री की योजना बनाने में मदद कर सकते हैं।", askQuestion: "सवाल पूछें →",
+          farmerProfile: "किसान प्रोफ़ाइल", language: "भाषा", farmersDesk: "किसान मार्गदर्शन", pageTitle: "अगली बिक्री में बेहतर कमाएँ।",
+          pageSubtitle: "नज़दीकी मंडियों की तुलना करें और खर्च के बाद की कमाई देखें।", sampleData: "●  डेमो · नमूना मंडी भाव",
+          saleDetails: "आपकी बिक्री की जानकारी", saleDetailsCopy: "बेहतर विकल्प जानने के लिए कुछ जानकारी दें।", crop: "फसल", quantity: "मात्रा",
+          quintals: "क्विंटल", district: "आपका ज़िला", waitDays: "कितने दिन रुक सकते हैं", speakDetails: "बोलकर जानकारी दें",
+          getRecommendation: "मेरी सलाह देखें", assumptions: "ढुलाई और खराब होने का खर्च अनुमानित है। जाने से पहले स्थानीय दर जाँचें।",
+          marketRanking: "नज़दीकी बेहतर मंडियाँ", rankedByNet: "अनुमानित शुद्ध कमाई के अनुसार", marketFootnote: "शुद्ध अनुमान = अपेक्षित बिक्री भाव − अनुमानित साझा ढुलाई − अनुमानित खराबा। असल खर्च अलग हो सकता है।",
+          priceMovement: "मंडी भाव में बदलाव", advisorTitle: "मंडी सलाहकार से पूछें", advisorSubtitle: "आपकी जानकारी पर आधारित आसान जवाब।",
+          askPlaceholder: "बिक्री के बारे में पूछें...", chatDisclaimer: "सलाह यहाँ दिखाए गए नमूना आँकड़ों पर आधारित है।",
+          sourceNote: "केवल डेमो आँकड़े — Agmarknet के लाइव भाव नहीं। बिक्री से पहले स्थानीय भाव और ढुलाई खर्च जाँचें।",
+          today: "आज बेचें", waitOne: "१ दिन", waitMany: "{n} दिन", daysAgo: "{n} दिन पहले", cropOnion: "प्याज़", cropTomato: "टमाटर", topMarket: "आपके लिए सबसे अच्छा विकल्प",
+          waitAdvice: "{days} रुकने पर खराबे के बाद {market} में शुद्ध कमाई लगभग {amount} बदल सकती है।",
+          transportCost: "ढुलाई", spoilageCost: "खराबा",
+          sellNowAdvice: "नमूना भावों के अनुसार आज {market} में बेचने पर सबसे ज़्यादा शुद्ध कमाई होगी।",
+          pricePerQ: "मंडी भाव / क्विंटल", currentPrice: "मौजूदा भाव", netLabel: "अनुमानित शुद्ध · {qty} क्विंटल",
+          distance: "{km} किमी दूर", atSource: "{district} ज़िला", marketSub: "{crop} · {qty} क्विंटल · {district} से",
+          up: "↑ {value}%", down: "↓ {value}%", chartSub: "{crop} नमूना मंडी भाव · ₹ प्रति क्विंटल",
+          days7: "७ दिन", days30: "३० दिन", chatWelcome: "नमस्ते! मैंने नज़दीकी मंडियों की तुलना की है। पूछें कि कौन-सी मंडी ऊपर क्यों है या रुकने से फायदा होगा या नहीं।",
+          voiceUnavailable: "इस ब्राउज़र में बोलकर जानकारी देना उपलब्ध नहीं है। आप नीचे अपनी जानकारी लिख सकते हैं।",
+          voiceListening: "सुन रहा हूँ… “१० क्विंटल प्याज़, नाशिक, २ दिन रुकूँगा” कहें।",
+          voiceError: "आवाज़ साफ़ नहीं सुनाई दी। फिर से बोलें या जानकारी लिखें।",
+          chatReply: "{crop} के लिए {market} पहले स्थान पर है। {qty} क्विंटल की अनुमानित शुद्ध कमाई {net} है। इसमें ढुलाई और खराबे का अनुमान घटाया है। ये नमूना आँकड़े हैं, लाइव भाव नहीं।",
+          chatFallback: "मैं सबसे अच्छी मंडी, ढुलाई खर्च और रुकने के फ़ायदे की तुलना कर सकता हूँ। पूछें “कौन-सी मंडी अच्छी है?” ये नमूना अनुमान हैं।",
+          emptyQuantity: "कृपया १ से १०,००० क्विंटल के बीच मात्रा भरें।", chartRange: "चार्ट अवधि",
+          buttonListening: "सुन रहा हूँ…", noSpeech: "आवाज़ नहीं मिली। फिर से बोलें।"
+        }
+      };
+
+      const $ = (selector) => document.querySelector(selector);
+      const languageControl = $("#language");
+      const cropControl = $("#crop");
+      const districtControl = $("#district");
+      const quantityControl = $("#quantity");
+      const waitControl = $("#wait");
+      let language = "en";
+      let chartRange = 7;
+      let calculated = [];
+      let toastTimer;
+
+      const t = (key, values = {}) => {
+        let text = (dictionary[language] && dictionary[language][key]) || dictionary.en[key] || key;
+        Object.entries(values).forEach(([name, value]) => { text = text.replaceAll(`{${name}}`, String(value)); });
+        return text;
+      };
+      const formatMoney = (value) => new Intl.NumberFormat(language === "en" ? "en-IN" : language === "mr" ? "mr-IN" : "hi-IN", {
+        style: "currency", currency: "INR", maximumFractionDigits: 0
+      }).format(Math.round(value));
+      const formatNumber = (value) => new Intl.NumberFormat(language === "en" ? "en-IN" : language === "mr" ? "mr-IN" : "hi-IN", { maximumFractionDigits: 0 }).format(value);
+      const cropName = () => cropControl.value === "onion"
+        ? (language === "mr" ? "कांदा" : language === "hi" ? "प्याज़" : "Onion")
+        : (language === "mr" ? "टोमॅटो" : language === "hi" ? "टमाटर" : "Tomato");
+      const showToast = (message) => {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("visible"), 3900);
+      };
+
+      function getResults(notifyInvalid = false) {
+        const quantity = Number(quantityControl.value);
+        const wait = Number(waitControl.value);
+        const district = districtControl.value;
+        const crop = cropControl.value;
+        if (!Number.isFinite(quantity) || quantity < 1 || quantity > 10000) {
+          quantityControl.setAttribute("aria-invalid", "true");
+          if (notifyInvalid) {
+            showToast(t("emptyQuantity"));
+            quantityControl.focus();
+          }
+          return null;
+        }
+        quantityControl.removeAttribute("aria-invalid");
+        return markets.map((market) => {
+          const currentPrice = market.price[crop];
+          const dailyTrend = currentPrice * (market.trend[crop] / 100) / 7;
+          const projectedPrice = currentPrice + dailyTrend * wait;
+          const transportPerQ = market.distance[district] * 2.2;
+          const spoilagePerQ = projectedPrice * 0.006 * wait;
+          const netPerQ = projectedPrice - transportPerQ - spoilagePerQ;
+          return {
+            ...market,
+            currentPrice,
+            projectedPrice,
+            transportPerQ,
+            spoilagePerQ,
+            netPerQ,
+            net: netPerQ * quantity,
+            change: (netPerQ - (currentPrice - transportPerQ)) * quantity,
+            quantity,
+            wait,
+            crop,
+            sourceDistrict: district
+          };
+        }).sort((a, b) => b.net - a.net);
+      }
+
+      function renderMarkets(notifyInvalid = false) {
+        calculated = getResults(notifyInvalid);
+        if (!calculated) return;
+        const [best] = calculated;
+        const quantity = best.quantity;
+        const waitLabel = best.wait === 0 ? t("today") : t("waitMany", { n: best.wait });
+        $("#recommendation-title").textContent = `${t("topMarket")} ${best.name}`;
+        $("#recommendation-copy").textContent = best.wait
+          ? t("waitAdvice", { days: waitLabel, amount: formatMoney(best.change), market: best.name })
+          : t("sellNowAdvice", { market: best.name });
+        $("#market-subtitle").textContent = t("marketSub", { crop: cropName(), qty: formatNumber(quantity), district: best.sourceDistrict });
+        $("#market-list").innerHTML = calculated.slice(0, 3).map((market, index) => {
+          const trend = market.trend[market.crop];
+          const trendLabel = trend >= 0 ? t("up", { value: trend.toFixed(1) }) : t("down", { value: Math.abs(trend).toFixed(1) });
+          return `<article class="market-row${index === 0 ? " best" : ""}">
+            <div class="market-name-wrap"><span class="rank">${index + 1}</span><div><div class="market-name">${market.name}</div><div class="market-meta">${t("distance", { km: market.distance[market.sourceDistrict] })} · ${market.district}<br>${t("transportCost")} ${formatMoney(market.transportPerQ)}/q · ${t("spoilageCost")} ${formatMoney(market.spoilagePerQ)}/q</div></div></div>
+            <div class="price-block"><strong>${formatMoney(market.currentPrice)}</strong><span>${t("currentPrice")} · ${trendLabel}</span></div>
+            <div class="net-block"><strong>${formatMoney(market.net)}</strong><span>${t("netLabel", { qty: formatNumber(quantity) })}</span></div>
+          </article>`;
+        }).join("");
+        $("#chat-welcome").innerHTML = t("chatWelcome");
+        renderChart();
+      }
+
+      const chartColors = ["#397b50", "#df9a4a", "#6388a2"];
+      function renderChart() {
+        const crop = cropControl.value;
+        const visibleMarkets = calculated.slice(0, 3);
+        const count = chartRange === 7 ? 7 : 10;
+        const left = 43, right = 488, top = 13, bottom = 126;
+        const series = visibleMarkets.map((market) => {
+          const periodMultiplier = chartRange === 7 ? 1 : 3.2;
+          const startPrice = market.currentPrice / (1 + market.trend[crop] / 100 * periodMultiplier);
+          const points = Array.from({ length: count }, (_, index) => {
+            const progress = index / (count - 1);
+            const x = left + progress * (right - left);
+            const price = startPrice + (market.currentPrice - startPrice) * progress;
+            return { x, price };
+          });
+          return { market, points };
+        });
+        const allPrices = series.flatMap(({ points }) => points.map((point) => point.price));
+        const low = Math.floor(Math.min(...allPrices) / 100) * 100 - 100;
+        const high = Math.ceil(Math.max(...allPrices) / 100) * 100 + 100;
+        const yFor = (price) => bottom - ((price - low) / (high - low || 1)) * (bottom - top);
+        const gridValues = [0, 1, 2, 3];
+        const grid = gridValues.map((index) => {
+          const value = low + (high - low) * index / 3;
+          const y = yFor(value);
+          return `<line class="chart-grid" x1="${left}" y1="${y}" x2="${right}" y2="${y}"/><text x="0" y="${y + 3}">${Math.round(value)}</text>`;
+        }).join("");
+        const paths = series.map(({ points }, index) => {
+          const d = points.map((point, pointIndex) => `${pointIndex ? "L" : "M"}${point.x.toFixed(1)},${yFor(point.price).toFixed(1)}`).join(" ");
+          return `<path class="chart-line" d="${d}" stroke="${chartColors[index]}"/>`;
+        }).join("");
+        const dateLabels = chartRange === 7
+          ? [t("daysAgo", { n: 7 }), t("today")]
+          : [t("daysAgo", { n: 30 }), t("daysAgo", { n: 20 }), t("daysAgo", { n: 10 }), t("today")];
+        const labels = dateLabels.map((label, index) => {
+          const x = chartRange === 7 ? [left, right][index] : left + index * (right - left) / 3;
+          return `<text x="${x}" y="148" text-anchor="${index === 0 ? "start" : index === dateLabels.length - 1 ? "end" : "middle"}">${label}</text>`;
+        }).join("");
+        $("#price-chart").setAttribute("aria-label", t("chartSub", { crop: cropName() }));
+        $("#price-chart").innerHTML = `${grid}${paths}${labels}`;
+        $("#chart-subtitle").textContent = t("chartSub", { crop: cropName() });
+        $("#chart-legend").innerHTML = visibleMarkets.map((market, index) => `<span><i style="background:${chartColors[index]}"></i>${market.name}</span>`).join("");
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = language === "mr" ? "mr" : language === "hi" ? "hi" : "en";
+        document.querySelectorAll("[data-i18n]").forEach((element) => {
+          const key = element.dataset.i18n;
+          element.textContent = t(key);
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+          element.placeholder = t(element.dataset.i18nPlaceholder);
+        });
+        document.querySelectorAll("[data-range]").forEach((button) => {
+          button.textContent = t(button.dataset.range === "7" ? "days7" : "days30");
+        });
+        document.querySelectorAll("[data-wait-option]").forEach((option) => {
+          const days = Number(option.dataset.waitOption);
+          option.textContent = days === 0 ? t("today") : t("waitMany", { n: formatNumber(days) });
+        });
+        $("#today-date").textContent = new Intl.DateTimeFormat(language === "en" ? "en-IN" : language === "mr" ? "mr-IN" : "hi-IN", {
+          weekday: "short", day: "numeric", month: "short", year: "numeric"
+        }).format(new Date());
+        renderMarkets();
+      }
+
+      $("#sale-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        renderMarkets(true);
+        if (calculated && calculated.length) showToast(`${t("topMarket")} ${calculated[0].name} · ${formatMoney(calculated[0].net)}`);
+      });
+      [cropControl, districtControl, waitControl].forEach((control) => control.addEventListener("change", renderMarkets));
+      quantityControl.addEventListener("input", renderMarkets);
+      languageControl.addEventListener("change", () => { language = languageControl.value; applyLanguage(); });
+      document.querySelectorAll("[data-range]").forEach((button) => button.addEventListener("click", () => {
+        chartRange = Number(button.dataset.range);
+        document.querySelectorAll("[data-range]").forEach((tab) => tab.classList.toggle("selected", tab === button));
+        renderChart();
+      }));
+
+      $("#chat-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const input = $("#chat-message");
+        const question = input.value.trim();
+        if (!question) return;
+        const replies = $("#chat-replies");
+        const userBubble = document.createElement("div");
+        userBubble.className = "chat-bubble";
+        userBubble.style.cssText = "margin:10px 0 8px auto;background:#edf3e8;border-radius:11px 4px 11px 11px";
+        userBubble.textContent = question;
+        const answer = document.createElement("div");
+        answer.className = "chat-bubble";
+        answer.setAttribute("role", "status");
+        const market = calculated && calculated[0];
+        const asksAboutBest = /which|best|where|mandi|market|कौन|कहाँ|मंडी|बाज़ार|कोण|कुठे|मंडी|बाजार/i.test(question);
+        answer.textContent = asksAboutBest && market
+          ? t("chatReply", { crop: cropName(), market: market.name, net: formatMoney(market.net), qty: formatNumber(market.quantity) })
+          : t("chatFallback");
+        replies.replaceChildren(userBubble, answer);
+        input.value = "";
+      });
+
+      const voiceButton = $("#voice-button");
+      voiceButton.addEventListener("click", () => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          showToast(t("voiceUnavailable"));
+          return;
+        }
+        const recognition = new SpeechRecognition();
+        recognition.lang = language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        voiceButton.querySelector("span").textContent = t("buttonListening");
+        showToast(t("voiceListening"));
+        recognition.onresult = (event) => {
+          const spoken = event.results[0][0].transcript.toLocaleLowerCase();
+          const normalizedSpoken = spoken.replace(/[०-९]/g, (digit) => "०१२३४५६७८९".indexOf(digit));
+          const number = normalizedSpoken.match(/\d+(?:[.,]\d+)?/);
+          if (number) quantityControl.value = String(Number(number[0].replace(",", ".")));
+          if (/tomato|टोमॅटो|टमाटर/.test(spoken)) cropControl.value = "tomato";
+          if (/onion|कांदा|प्याज़|प्याज/.test(spoken)) cropControl.value = "onion";
+          const districtAliases = { Nashik: ["nashik", "नाशिक"], Pune: ["pune", "पुणे"], Ahmednagar: ["ahmednagar", "अहमदनगर"], Solapur: ["solapur", "सोलापुर", "सोलापूर"], Nagpur: ["nagpur", "नागपूर", "नागपुर"] };
+          const districtMatch = Object.entries(districtAliases).find(([, aliases]) => aliases.some((alias) => spoken.includes(alias)));
+          if (districtMatch) districtControl.value = districtMatch[0];
+          const waitMatch = normalizedSpoken.match(/(?:wait|रुक|थांब)\s*(\d+)|(\d+)\s*(?:day|दिवस|दिन)/);
+          const days = waitMatch && Number(waitMatch[1] || waitMatch[2]);
+          if (days !== undefined && days >= 0 && days <= 7) waitControl.value = String(days);
+          renderMarkets();
+          $("#chat-message").value = spoken;
+          showToast(spoken);
+        };
+        recognition.onerror = (event) => showToast(event.error === "no-speech" ? t("noSpeech") : t("voiceError"));
+        recognition.onend = () => { voiceButton.querySelector("span").textContent = t("speakDetails"); };
+        recognition.start();
+      });
+
+      $("#today-date").textContent = new Intl.DateTimeFormat(language === "en" ? "en-IN" : language === "mr" ? "mr-IN" : "hi-IN", {
+        weekday: "short", day: "numeric", month: "short", year: "numeric"
+      }).format(new Date());
+      document.querySelectorAll(".nav a").forEach((link) => link.addEventListener("click", () => {
+        document.querySelectorAll(".nav a").forEach((item) => item.classList.toggle("active", item === link));
+      }));
+      applyLanguage();
+    })();
+  </script>
+</body>
+</html>
